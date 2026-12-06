@@ -1,0 +1,11 @@
+{
+  "appId": "com.zonex.game",
+  "appName": "ZONE X",
+  "webDir": "www",
+  "backgroundColor": "#000000",
+  "server": { "androidScheme": "https" },
+  "plugins": {
+    "CapacitorHttp": { "enabled": true },
+    "CapacitorUpdater": { "autoUpdate": false, "appReadyTimeout": 15000, "resetWhenUpdate": true }
+  }
+}

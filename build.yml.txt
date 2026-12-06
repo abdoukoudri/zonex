@@ -1,0 +1,77 @@
+name: Build ZONE X APK
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Version
+        id: v
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME#v}"; else V="0.0.${GITHUB_RUN_NUMBER}"; fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare game files
+        run: |
+          mkdir -p www
+          if [ -f game/index.html.gz ]; then gunzip -c game/index.html.gz > game_raw.html; else cp game/index.html game_raw.html; fi
+          sed -e "s/__GAME_VERSION__/${{ steps.v.outputs.version }}/g" -e "s#__REPO__#${{ github.repository }}#g" game_raw.html > www/index.html
+          rm game_raw.html
+
+      - name: Install
+        run: npm install --no-audit --no-fund
+
+      - name: Create Android project
+        run: |
+          npx cap add android
+          ZX_VERSION="${{ steps.v.outputs.version }}" ZX_CODE="${{ github.run_number }}" python3 tools/patch_android.py
+          npx cap sync android
+
+      - name: Icons and splash
+        continue-on-error: true
+        run: npx --yes @capacitor/assets generate --android --iconBackgroundColor '#0b0f16' --iconBackgroundColorDark '#0b0f16' --splashBackgroundColor '#000000' --splashBackgroundColorDark '#000000'
+
+      - name: Build APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Collect files
+        run: |
+          V="${{ steps.v.outputs.version }}"
+          mkdir out
+          cp android/app/build/outputs/apk/release/app-release.apk "out/ZoneX-$V.apk"
+          (cd www && zip -q "../out/ZoneX-$V.zip" index.html)
+          TAG="${GITHUB_REF_NAME}"
+          echo "{\"version\":\"$V\",\"url\":\"https://github.com/${{ github.repository }}/releases/download/$TAG/ZoneX-$V.zip\"}" > out/version.json
+          cat out/version.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZoneX-APK
+          path: out/*.apk
+
+      - name: Publish release files
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/*
