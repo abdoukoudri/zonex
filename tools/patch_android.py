@@ -83,7 +83,7 @@ def f4(s):
     return re.sub(r'versionName\s+"[^"]*"', 'versionName "' + ver + '"', s, count=1)
 rw(bg, f4)
 # 5) أدوات أحدث: بعض المكتبات تتطلب compileSdk 35 (يحتاج Gradle plugin 8.7 و Gradle 8.9)
-rw(os.path.join(A, 'variables.gradle'), lambda s: s.replace('compileSdkVersion = 34', 'compileSdkVersion = 35').replace('targetSdkVersion = 34', 'targetSdkVersion = 35'))
+rw(os.path.join(A, 'variables.gradle'), lambda s: s.replace('compileSdkVersion = 34', 'compileSdkVersion = 35').replace('targetSdkVersion = 34', 'targetSdkVersion = 35').replace('minSdkVersion = 22', 'minSdkVersion = 23'))
 rw(os.path.join(A, 'build.gradle'), lambda s: s.replace("com.android.tools.build:gradle:8.2.1", "com.android.tools.build:gradle:8.7.3"))
 rw(os.path.join(A, 'gradle/wrapper/gradle-wrapper.properties'), lambda s: s.replace('gradle-8.2.1-all.zip', 'gradle-8.9-all.zip'))
 print('android project patched OK, package', pkg, ver, code)
