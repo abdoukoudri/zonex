@@ -62,7 +62,8 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk "out/ZoneX-$V.apk"
           (cd www && zip -q "../out/ZoneX-$V.zip" index.html)
           TAG="${GITHUB_REF_NAME}"
-          echo "{\"version\":\"$V\",\"url\":\"https://github.com/${{ github.repository }}/releases/download/$TAG/ZoneX-$V.zip\"}" > out/version.json
+          SUM=$(sha256sum "out/ZoneX-$V.zip" | cut -d' ' -f1)
+          echo "{\"version\":\"$V\",\"checksum\":\"$SUM\",\"url\":\"https://github.com/${{ github.repository }}/releases/download/$TAG/ZoneX-$V.zip\"}" > out/version.json
           cat out/version.json
 
       - uses: actions/upload-artifact@v4
